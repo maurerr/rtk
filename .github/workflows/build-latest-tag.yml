@@ -116,18 +116,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           UPSTREAM_TAG: ${{ needs.resolve-tag.outputs.tag }}
+        working-directory: source
         run: |
           set -euo pipefail
           RELEASE_TAG="rtk-${UPSTREAM_TAG}-x86_64-musl"
-          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release create "$RELEASE_TAG" \
-              --target "$GITHUB_SHA" \
-              --title "RTK ${UPSTREAM_TAG} - x86_64 musl" \
-              --notes "Build of upstream [rtk-ai/rtk ${UPSTREAM_TAG}](https://github.com/rtk-ai/rtk/releases/tag/${UPSTREAM_TAG}), produced from branch `fix/5164-baseline-cpu-latest-tag`. Includes full edition, Apache-2.0 edition, and rtk-proxy packages. Binaries are built for the x86-64 baseline CPU target and smoke-tested under QEMU."
+          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/releases" \
+              -f tag_name="$RELEASE_TAG" \
+              -f target_commitish="$GITHUB_SHA" \
+              -f name="RTK ${UPSTREAM_TAG} - x86_64 musl" \
+              -f body="Build of upstream rtk-ai/rtk ${UPSTREAM_TAG} (https://github.com/rtk-ai/rtk/releases/tag/${UPSTREAM_TAG}), produced from branch fix/5164-baseline-cpu-latest-tag. Includes full edition, Apache-2.0 edition, and rtk-proxy packages. Binaries target the x86-64 baseline CPU and are smoke-tested under QEMU." \
+              --jq .html_url
           fi
           gh release upload "$RELEASE_TAG" \
-            source/dist/*.tar.gz \
-            source/target/x86_64-unknown-linux-musl/debian/*.deb \
-            source/target/x86_64-unknown-linux-musl/generate-rpm/*.rpm \
-            --clobber
-          gh release view "$RELEASE_TAG" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"
+            dist/*.tar.gz \
+            target/x86_64-unknown-linux-musl/debian/*.deb \
+            target/x86_64-unknown-linux-musl/generate-rpm/*.rpm \
+            --repo "$GITHUB_REPOSITORY" --clobber
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"
