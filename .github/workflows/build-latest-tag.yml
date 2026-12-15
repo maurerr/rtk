@@ -106,7 +106,7 @@ jobs:
           CFLAGS_x86_64_unknown_linux_musl: "-march=x86-64 -mtune=generic -Du_int8_t=uint8_t -Du_int16_t=uint16_t -Du_int64_t=uint64_t"
           CXXFLAGS_x86_64_unknown_linux_musl: "-march=x86-64 -mtune=generic"
         run: |
-          cargo build --locked --release --manifest-path proxy/Cargo.toml --target-dir target --target x86_64-unknown-linux-musl
+          cargo build --release --manifest-path proxy/Cargo.toml --target-dir target --target x86_64-unknown-linux-musl
           bash scripts/test-baseline-cpu.sh target/x86_64-unknown-linux-musl/release/rtk-proxy
           cp proxy/LICENSE target/x86_64-unknown-linux-musl/release/LICENSE
           cp engine/LICENSE target/x86_64-unknown-linux-musl/release/LICENSE-ENGINE
